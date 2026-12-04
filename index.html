@@ -30,6 +30,7 @@
         <div id="unity-rotate-hint-icon"></div>
         <div id="unity-rotate-hint-text"></div>
       </div>
+      <div id="unity-safe-area-probe"></div>
     </div>
     <script>
       var container        = document.querySelector("#unity-container");
@@ -202,6 +203,29 @@
         // e.g. Safari on iPhone has no fullscreen for pages: the canvas still fills the window.
         fullscreenButton.style.display = "none";
       }
+
+      // --- Safe area --------------------------------------------------------------------------------------------
+      // The canvas runs under the notch / Dynamic Island / home bar (viewport-fit=cover). Unity's Screen.safeArea
+      // cannot see them on the web, so the game asks here (SafeAreaFitter through WebScreen.jslib). The probe's
+      // padding is env(safe-area-inset-*), read back in pixels and turned into parts of the canvas size.
+
+      var safeAreaProbe = document.querySelector("#unity-safe-area-probe");
+
+      window.gameGetSafeAreaInsets = function () {
+        var width  = canvas.clientWidth;
+        var height = canvas.clientHeight;
+        if (!width || !height) {
+          return [0, 0, 0, 0];
+        }
+
+        var style = window.getComputedStyle(safeAreaProbe);
+        return [
+          (parseFloat(style.paddingTop) || 0) / height,
+          (parseFloat(style.paddingRight) || 0) / width,
+          (parseFloat(style.paddingBottom) || 0) / height,
+          (parseFloat(style.paddingLeft) || 0) / width,
+        ];
+      };
 
       // --- Loading ----------------------------------------------------------------------------------------------
 

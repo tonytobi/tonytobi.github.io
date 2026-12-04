@@ -27,3 +27,7 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit
 #unity-rotate-hint-text { max-width: 340px; font-size: 20px; font-weight: bold; line-height: 1.4; }
 #unity-rotate-hint-text small { display: block; margin-top: 10px; font-size: 15px; font-weight: normal; opacity: 0.85; }
 @keyframes unity-rotate-phone { 0%, 20% { transform: rotate(0deg); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+
+/* Invisible probe: its padding is the safe area (notch, Dynamic Island, home bar), read by the page for the game. */
+#unity-safe-area-probe { position: fixed; top: 0; left: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
