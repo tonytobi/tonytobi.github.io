@@ -9,6 +9,9 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit
 #unity-loading-title { font-family: "Trebuchet MS", Arial, sans-serif; font-size: clamp(20px, 5vmin, 40px); font-weight: bold; color: #db475e; text-align: center; padding: 0 16px; }
 #unity-progress-bar { width: min(60vw, 320px); height: 18px; border: 3px solid #db475e; border-radius: 12px; background: #fff; overflow: hidden; }
 #unity-progress-fill { width: 0%; height: 100%; background: #db475e; transition: width 0.2s; }
+#unity-progress-fill.is-preparing { animation: unity-preparing 1s ease-in-out infinite alternate; }
+#unity-loading-status { font-family: "Trebuchet MS", Arial, sans-serif; font-size: clamp(14px, 3vmin, 20px); color: #db475e; text-align: center; padding: 0 16px; }
+@keyframes unity-preparing { from { opacity: 1; } to { opacity: 0.45; } }
 
 #unity-warning { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); display: none; font-family: Arial, sans-serif; background: white; padding: 10px; z-index: 2; }
 

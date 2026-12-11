@@ -23,6 +23,7 @@
       <div id="unity-loading">
         <div id="unity-loading-title">EconomyGameForKid</div>
         <div id="unity-progress-bar"><div id="unity-progress-fill"></div></div>
+        <div id="unity-loading-status">Đang tải... 0%</div>
       </div>
       <div id="unity-warning"></div>
       <button id="unity-fullscreen-button" type="button" title="Fullscreen" aria-label="Fullscreen"></button>
@@ -37,6 +38,7 @@
       var canvas           = document.querySelector("#unity-canvas");
       var loading          = document.querySelector("#unity-loading");
       var progressFill     = document.querySelector("#unity-progress-fill");
+      var loadingStatus    = document.querySelector("#unity-loading-status");
       var fullscreenButton = document.querySelector("#unity-fullscreen-button");
       var rotateHint       = document.querySelector("#unity-rotate-hint");
       var rotateHintText   = document.querySelector("#unity-rotate-hint-text");
@@ -230,12 +232,12 @@
       // --- Loading ----------------------------------------------------------------------------------------------
 
       var buildUrl  = "Build";
-      var loaderUrl = buildUrl + "/EconomyForKid.loader.js";
+      var loaderUrl = buildUrl + "/b3a6cd8d7f2b4fb69d7662c3611d37e6.loader.js";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/EconomyForKid.data",
-        frameworkUrl: buildUrl + "/EconomyForKid.framework.js",
-        codeUrl: buildUrl + "/EconomyForKid.wasm",
+        dataUrl: buildUrl + "/70ddea5777355e8e0935977f2866b499.data.unityweb",
+        frameworkUrl: buildUrl + "/3ce68158b81271b24ce7989ad9a98456.framework.js.unityweb",
+        codeUrl: buildUrl + "/53794379d976abeddc6a032668a1cee9.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "EconomyGameForKid",
@@ -253,8 +255,16 @@
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = function () {
+        // The files are downloaded up to 90%; the rest (unpacking the files, starting the engine, loading the scene) can
+        // take several seconds with no progress, so the bar pulses and says the game is getting ready instead of
+        // looking stuck.
         createUnityInstance(canvas, config, function (progress) {
           progressFill.style.width = 100 * progress + "%";
+          var isPreparing = progress >= 0.9;
+          progressFill.classList.toggle("is-preparing", isPreparing);
+          loadingStatus.textContent = isPreparing
+            ? "Đang chuẩn bị trò chơi, chờ một chút nhé..."
+            : "Đang tải... " + Math.round(100 * progress) + "%";
         }).then(function () {
           loading.style.display = "none";
         }).catch(function (message) {
