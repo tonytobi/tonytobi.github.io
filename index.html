@@ -1,277 +1,48 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="vi">
   <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>EconomyGameForKid</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <title>Đang bảo trì</title>
+    <link rel="icon" href="data:,">
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 32px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #1F1F20;
+        color: #f4f1f1;
+        font-family: "Trebuchet MS", Arial, sans-serif;
+        line-height: 1.6;
+        text-align: center;
+      }
+      main { max-width: 520px; }
+      svg { width: 88px; height: 88px; color: #db475e; }
+      .gear { transform-origin: 12px 12px; animation: spin 14s linear infinite; }
+      h1 { margin: 24px 0 12px; font-size: clamp(26px, 6vw, 38px); line-height: 1.25; text-wrap: balance; }
+      p { margin: 0; font-size: 17px; color: #cfc9ca; text-wrap: pretty; }
+      .en { margin-top: 28px; padding-top: 20px; border-top: 1px solid #454244; font-size: 15px; color: #aaa3a5; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .gear { animation: none; } }
+    </style>
   </head>
   <body>
-    <!--
-      Full-window template: the game canvas always fills the browser window (desktop and mobile), the loading bar sits
-      in the middle, and a button in the corner switches the page to real fullscreen and back. On phones and tablets
-      the first tap on the game also enters fullscreen. Pressing Start in the game keeps the screen in landscape (see
-      the Landscape section below).
-    -->
-    <div id="unity-container">
-      <canvas id="unity-canvas" tabindex="-1"></canvas>
-      <div id="unity-loading">
-        <div id="unity-loading-title">EconomyGameForKid</div>
-        <div id="unity-progress-bar"><div id="unity-progress-fill"></div></div>
-        <div id="unity-loading-status">Đang tải... 0%</div>
-      </div>
-      <div id="unity-warning"></div>
-      <button id="unity-fullscreen-button" type="button" title="Fullscreen" aria-label="Fullscreen"></button>
-      <div id="unity-rotate-hint">
-        <div id="unity-rotate-hint-icon"></div>
-        <div id="unity-rotate-hint-text"></div>
-      </div>
-      <div id="unity-safe-area-probe"></div>
-    </div>
-    <script>
-      var container        = document.querySelector("#unity-container");
-      var canvas           = document.querySelector("#unity-canvas");
-      var loading          = document.querySelector("#unity-loading");
-      var progressFill     = document.querySelector("#unity-progress-fill");
-      var loadingStatus    = document.querySelector("#unity-loading-status");
-      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
-      var rotateHint       = document.querySelector("#unity-rotate-hint");
-      var rotateHintText   = document.querySelector("#unity-rotate-hint-text");
-      // iPadOS reports itself as a Mac, so a Mac with a touch screen is an iPad.
-      var isIOS            = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      var isMobile         = isIOS || /Android/i.test(navigator.userAgent);
-
-      // Shows a message for a few seconds, or a permanent one on top of the canvas for errors.
-      function unityShowBanner(message, type) {
-        var banner = document.querySelector("#unity-warning");
-        function refreshBanner() {
-          banner.style.display = banner.children.length ? "block" : "none";
-        }
-        var line = document.createElement("div");
-        line.innerHTML = message;
-        banner.appendChild(line);
-        if (type == "error") {
-          line.style = "background: #e53935; color: white; padding: 10px;";
-        } else {
-          if (type == "warning") {
-            line.style = "background: #ffeb3b; padding: 10px;";
-          }
-          setTimeout(function () {
-            banner.removeChild(line);
-            refreshBanner();
-          }, 5000);
-        }
-        refreshBanner();
-      }
-
-      // --- Fullscreen -------------------------------------------------------------------------------------------
-      // The whole container goes fullscreen (not only the canvas), so this button stays usable to leave it.
-
-      function getFullscreenElement() {
-        return document.fullscreenElement || document.webkitFullscreenElement || null;
-      }
-
-      function isFullscreenSupported() {
-        return !!(container.requestFullscreen || container.webkitRequestFullscreen);
-      }
-
-      // Goes fullscreen; onEntered runs once the page is fullscreen (right away when it already is).
-      function enterFullscreen(onEntered) {
-        if (getFullscreenElement()) {
-          if (onEntered) {
-            onEntered();
-          }
-          return;
-        }
-
-        var request = container.requestFullscreen || container.webkitRequestFullscreen;
-        if (!request) {
-          return;
-        }
-
-        var result = request.call(container);
-        if (result && result.then) {
-          result.then(function () {
-            if (onEntered) {
-              onEntered();
-            }
-          }).catch(function () { });
-        } else if (onEntered) {
-          onEntered();
-        }
-      }
-
-      function exitFullscreen() {
-        var exit = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exit && getFullscreenElement()) {
-          exit.call(document);
-        }
-      }
-
-      function refreshFullscreenButton() {
-        fullscreenButton.classList.toggle("is-fullscreen", !!getFullscreenElement());
-      }
-
-      // --- Landscape --------------------------------------------------------------------------------------------
-      // The game is made for a landscape screen. Pressing Start in the game calls gameRequestLandscape():
-      // - Android: the page goes fullscreen and the rotation is locked to landscape, so turning the phone upright
-      //   changes nothing. Browsers only allow the lock while fullscreen; leaving fullscreen releases it.
-      // - iPhone: Safari can neither go fullscreen nor lock the rotation, so a "turn your phone" screen covers the
-      //   game while the phone is held upright (from the start, the menu is landscape too).
-      // Whenever the lock is missing after Start (fullscreen left, lock refused), the same screen shows on Android
-      // too, and tapping it asks for fullscreen and the lock again.
-
-      var isLandscapeRequested = false;
-      var isLandscapeLocked    = false;
-
-      function isPortrait() {
-        return window.innerHeight > window.innerWidth;
-      }
-
-      function refreshRotateHint() {
-        var isHintNeeded = isMobile && isPortrait() && !isLandscapeLocked && (isIOS || isLandscapeRequested);
-        rotateHint.style.display = isHintNeeded ? "flex" : "none";
-      }
-
-      function lockLandscape() {
-        if (!screen.orientation || !screen.orientation.lock) {
-          refreshRotateHint();
-          return;
-        }
-
-        screen.orientation.lock("landscape").then(function () {
-          isLandscapeLocked = true;
-          refreshRotateHint();
-        }).catch(function () {
-          isLandscapeLocked = false;
-          refreshRotateHint();
-        });
-      }
-
-      window.gameRequestLandscape = function () {
-        isLandscapeRequested = true;
-        if (isMobile && !isIOS) {
-          enterFullscreen(lockLandscape);
-        }
-        refreshRotateHint();
-      };
-
-      function onFullscreenChanged() {
-        refreshFullscreenButton();
-        if (!getFullscreenElement()) {
-          isLandscapeLocked = false;
-          refreshRotateHint();
-        }
-      }
-
-      rotateHintText.innerHTML = isIOS
-        ? "Hãy xoay ngang điện thoại để chơi nhé!<small>Nếu màn hình không xoay, hãy tắt Khóa xoay màn hình trong Trung tâm điều khiển.</small>"
-        : "Hãy xoay ngang điện thoại để chơi nhé!<small>Chạm vào đây để chơi toàn màn hình.</small>";
-
-      // Android: the tap is what lets the browser go fullscreen again.
-      rotateHint.addEventListener("click", function () {
-        if (isLandscapeRequested && !isIOS) {
-          window.gameRequestLandscape();
-        }
-      });
-      window.addEventListener("resize", refreshRotateHint);
-      window.addEventListener("orientationchange", refreshRotateHint);
-      refreshRotateHint();
-
-      if (isFullscreenSupported()) {
-        fullscreenButton.addEventListener("click", function () {
-          if (getFullscreenElement()) {
-            exitFullscreen();
-          } else {
-            enterFullscreen();
-          }
-        });
-        document.addEventListener("fullscreenchange", onFullscreenChanged);
-        document.addEventListener("webkitfullscreenchange", onFullscreenChanged);
-
-        // Phones: the first tap on the game goes fullscreen (browsers only allow it from a tap).
-        if (isMobile) {
-          canvas.addEventListener("pointerup", function onFirstTap() {
-            canvas.removeEventListener("pointerup", onFirstTap);
-            enterFullscreen();
-          });
-        }
-      } else {
-        // e.g. Safari on iPhone has no fullscreen for pages: the canvas still fills the window.
-        fullscreenButton.style.display = "none";
-      }
-
-      // --- Safe area --------------------------------------------------------------------------------------------
-      // The canvas runs under the notch / Dynamic Island / home bar (viewport-fit=cover). Unity's Screen.safeArea
-      // cannot see them on the web, so the game asks here (SafeAreaFitter through WebScreen.jslib). The probe's
-      // padding is env(safe-area-inset-*), read back in pixels and turned into parts of the canvas size.
-
-      var safeAreaProbe = document.querySelector("#unity-safe-area-probe");
-
-      window.gameGetSafeAreaInsets = function () {
-        var width  = canvas.clientWidth;
-        var height = canvas.clientHeight;
-        if (!width || !height) {
-          return [0, 0, 0, 0];
-        }
-
-        var style = window.getComputedStyle(safeAreaProbe);
-        return [
-          (parseFloat(style.paddingTop) || 0) / height,
-          (parseFloat(style.paddingRight) || 0) / width,
-          (parseFloat(style.paddingBottom) || 0) / height,
-          (parseFloat(style.paddingLeft) || 0) / width,
-        ];
-      };
-
-      // --- Loading ----------------------------------------------------------------------------------------------
-
-      var buildUrl  = "Build";
-      var loaderUrl = buildUrl + "/b3a6cd8d7f2b4fb69d7662c3611d37e6.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/70ddea5777355e8e0935977f2866b499.data.unityweb",
-        frameworkUrl: buildUrl + "/3ce68158b81271b24ce7989ad9a98456.framework.js.unityweb",
-        codeUrl: buildUrl + "/53794379d976abeddc6a032668a1cee9.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "DefaultCompany",
-        productName: "EconomyGameForKid",
-        productVersion: "1.0",
-        showBanner: unityShowBanner,
-      };
-
-      // Phones: render at most at 2x the CSS size, sharp enough while keeping the frame rate up.
-      if (isMobile) {
-        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-      }
-
-      loading.style.display = "flex";
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = function () {
-        // The files are downloaded up to 90%; the rest (unpacking the files, starting the engine, loading the scene) can
-        // take several seconds with no progress, so the bar pulses and says the game is getting ready instead of
-        // looking stuck.
-        createUnityInstance(canvas, config, function (progress) {
-          progressFill.style.width = 100 * progress + "%";
-          var isPreparing = progress >= 0.9;
-          progressFill.classList.toggle("is-preparing", isPreparing);
-          loadingStatus.textContent = isPreparing
-            ? "Đang chuẩn bị trò chơi, chờ một chút nhé..."
-            : "Đang tải... " + Math.round(100 * progress) + "%";
-        }).then(function () {
-          loading.style.display = "none";
-        }).catch(function (message) {
-          alert(message);
-        });
-      };
-      document.body.appendChild(script);
-    </script>
+    <main>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <g class="gear">
+          <circle cx="12" cy="12" r="8.6" stroke-width="2.8" stroke-dasharray="3.377 3.377"/>
+          <circle cx="12" cy="12" r="5.6" stroke-width="3.6"/>
+        </g>
+      </svg>
+      <h1>Trang web đang bảo trì</h1>
+      <p>Chúng tôi đang nâng cấp hệ thống. Bạn vui lòng quay lại sau nhé, xin cảm ơn!</p>
+      <p class="en" lang="en">This site is under maintenance. Please check back later. Thank you!</p>
+    </main>
   </body>
 </html>
